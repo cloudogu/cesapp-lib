@@ -1,6 +1,6 @@
 # Set these to the desired values
 ARTIFACT_ID=cesapp-lib
-VERSION=0.18.3
+VERSION=0.19.0
 
 GOTAG?=1.27.4
 MAKEFILES_VERSION=11.2.0
