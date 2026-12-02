@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"net"
 	"time"
+	"unicode/utf8"
 )
 
 // CES default values that can be used to generate self-signed certs.
@@ -19,6 +20,10 @@ const (
 	Province = "Lower Saxony"
 	Locality = "Brunswick"
 )
+
+// maxOrganizationLength is the upper bound for the organization name and the organizational unit name
+// (ub-organization-name and ub-organizational-unit-name, see RFC 5280).
+const maxOrganizationLength = 64
 
 type sslGenerator struct {
 }
@@ -106,8 +111,8 @@ func (sg *sslGenerator) createCertTemplateWithKey(validDays int, domain string, 
 			Country:            []string{country},
 			Province:           []string{province},
 			Locality:           []string{locality},
-			Organization:       []string{domain},
-			OrganizationalUnit: []string{domain},
+			Organization:       organizationValue(domain),
+			OrganizationalUnit: organizationValue(domain),
 		},
 		DNSNames:    altDNSNames,
 		NotBefore:   time.Now(),
@@ -115,6 +120,15 @@ func (sg *sslGenerator) createCertTemplateWithKey(validDays int, domain string, 
 		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},
 	}
 	return certificate, certPrivKey, nil
+}
+
+// organizationValue returns the value used for the O and OU attributes of the subject. The value is omitted if it
+// exceeds the length limit of RFC 5280 because some clients reject such certificates.
+func organizationValue(value string) []string {
+	if utf8.RuneCountInString(value) > maxOrganizationLength {
+		return nil
+	}
+	return []string{value}
 }
 
 func (sg *sslGenerator) appendCaTemplate(ca *x509.Certificate) {

@@ -7,6 +7,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- [#68] Self-signed certificates no longer set Organization (O) and Organizational Unit (OU) if the domain is longer
+  than 64 characters
+
 ## [v0.19.0] - 2026-12-01
 ### Added
 - [#66] Exposed command `service-account-rotate` which replaces the credentials of an existing service account during the
