@@ -76,6 +76,42 @@ func Test_sslGenerator_GenerateSelfSignedCert(t *testing.T) {
 		assert.Contains(t, leaf.DNSNames, longFqdn)
 		require.NoError(t, leaf.VerifyHostname(longFqdn))
 	})
+
+	t.Run("should set domain as organization and organizational unit", func(t *testing.T) {
+		// given
+		generator := ssl.NewSSLGenerator()
+		domain := strings.Repeat("a", 64)
+
+		// when
+		cert, _, err := generator.GenerateSelfSignedCert("my.ces.example.com", domain, 365, "de",
+			"lower sachs", "brunswick", nil)
+
+		// then
+		require.NoError(t, err)
+		for _, certPEM := range splitPemCertificates(cert) {
+			parsed := parseCert(t, certPEM)
+			assert.Equal(t, []string{domain}, parsed.Subject.Organization)
+			assert.Equal(t, []string{domain}, parsed.Subject.OrganizationalUnit)
+		}
+	})
+
+	t.Run("should not set organization and organizational unit if domain is longer than 64 characters", func(t *testing.T) {
+		// given
+		generator := ssl.NewSSLGenerator()
+		longDomain := strings.Repeat("a", 65)
+
+		// when
+		cert, _, err := generator.GenerateSelfSignedCert("my.ces.example.com", longDomain, 365, "de",
+			"lower sachs", "brunswick", nil)
+
+		// then
+		require.NoError(t, err)
+		for _, certPEM := range splitPemCertificates(cert) {
+			parsed := parseCert(t, certPEM)
+			assert.Empty(t, parsed.Subject.Organization)
+			assert.Empty(t, parsed.Subject.OrganizationalUnit)
+		}
+	})
 }
 
 func parseCert(t *testing.T, certPEM string) *x509.Certificate {
